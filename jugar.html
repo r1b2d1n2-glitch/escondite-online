@@ -5,14 +5,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Jugar · Escondite Online</title>
-<link rel="stylesheet" href="geo-assets/geo.css">
-<script defer src="geo-assets/geo.js"></script>
+<link rel="stylesheet" href="geo-assets/geo.css?v=street-view">
+<script defer src="geo-assets/geo.js?v=street-view"></script>
 </head>
 <body>
 <header><a href="./">Escondite <strong>Online</strong></a></header>
 <main>
 <h1 id="title">Escondite Online</h1>
 <p id="intro"></p>
+<p id="streetMode" role="status" hidden></p>
 <section id="lobby">
   <button id="create">Crear sala</button>
   <form id="join">
@@ -33,14 +34,18 @@
     <div class="row"><select id="place"></select><button>Esconderme</button></div>
   </form>
   <div id="play" hidden>
-    <div id="panorama" hidden></div>
     <p id="clue"></p>
-    <div id="googleMap" hidden></div>
+    <div class="geo-panels">
+      <div id="panorama" aria-label="Street View" hidden></div>
+      <div id="googleMap" aria-label="Mapa para marcar la ubicación" hidden></div>
+    </div>
     <canvas id="world" width="1000" height="500" aria-label="Mapa del mundo"></canvas>
     <div class="row">
       <label>Latitud<input id="lat" type="number" step="any" min="-90" max="90"></label>
       <label>Longitud<input id="lon" type="number" step="any" min="-180" max="180"></label>
       <button id="guess">Confirmar ubicación</button>
+      <button id="previewStreet" hidden>Ver punto en Street View</button>
+      <button id="confirmStreet" hidden disabled>Esconderme en esta vista</button>
     </div>
     <p id="attempts"></p>
     <small id="attribution"><a href="https://www.naturalearthdata.com/">Datos del mapa · Natural Earth</a></small>
