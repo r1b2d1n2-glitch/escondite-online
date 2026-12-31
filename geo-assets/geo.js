@@ -52,11 +52,18 @@ async function act(action, data={}) {
   try {
     const output = await api(action,{room:session?.room,...data});
     if (output.token) {
-      sessionStorage.setItem('geo:' + output.room, JSON.stringify(output));
+      session = {room:output.room,token:output.token};
+      sessionStorage.setItem('geo:' + output.room, JSON.stringify(session));
       const url = new URL(location.href);
       url.searchParams.set('sala', output.room);
       url.searchParams.set('modo', output.mode);
-      location.replace(url);
+      if (output.mode !== mode) {
+        location.replace(url);
+        return;
+      }
+      history.replaceState(null,'',url);
+      get('error').textContent = '';
+      render(output.state || await api('state',{room:output.room},'GET'));
       return;
     }
     get('error').textContent = '';
