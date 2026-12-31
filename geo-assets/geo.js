@@ -6,7 +6,7 @@ const code = query.get('sala') || '';
 const isPublic = query.get('publica') === '1';
 const modeNames = {classic:'Escondite clásico', race:'Carrera de pistas', daily:'Reto diario', streak:'Racha geográfica'};
 const descriptions = {
-  classic:'El anfitrión empieza escondiéndose. Cada ronda cambia el jugador que elige el lugar. Quien más se acerque suma más puntos.',
+  classic:'En cada ronda, un jugador se esconde y el otro intenta adivinar dónde está. Luego se intercambian los papeles.',
   race:'Todos reciben la misma pista. Marca el lugar en el mapa para sumar puntos según la distancia.',
   daily:'Una ubicación común para todos hoy. Tienes cinco intentos.',
   streak:'Acierta con cuatro intentos en dos minutos. El margen se reduce en cada ronda.',
@@ -14,7 +14,7 @@ const descriptions = {
 const solo = ['daily','streak'].includes(mode);
 const storage = 'geo:' + code;
 let session = code ? JSON.parse(sessionStorage.getItem(storage) || 'null') : null;
-let state, selection, map, marker, answer, panorama, lastPano, countries;
+let state, selection, map, marker, answer, panorama, lastPano, countries, preview;
 let busy = false, polling = false, version = 0;
 const canvas = get('world');
 const ctx = canvas.getContext('2d');
@@ -67,7 +67,12 @@ async function act(action, data={}) {
       return;
     }
     get('error').textContent = '';
-    render(output);
+    if (output.preview) {
+      preview = output.preview;
+      render(state);
+    } else {
+      render(output);
+    }
   } catch (error) { get('error').textContent = error.message; }
   finally { busy = false; }
 }
@@ -85,6 +90,10 @@ async function refresh() {
 }
 
 function choose(lat, lon) {
+  if (state?.phase === 'hide') {
+    preview = null;
+    render(state);
+  }
   selection = {lat,lon};
   get('lat').value = lat.toFixed(5);
   get('lon').value = lon.toFixed(5);
@@ -128,24 +137,36 @@ canvas.onclick = event => {
          (event.clientX-box.left)/box.width*360-180);
 };
 
-function streetView(panoId) {
+function streetView(panoId, pov) {
   const box = get('panorama');
   box.hidden = !panoId || !map;
-  if (box.hidden || panoId === lastPano) return;
+  if (box.hidden) {
+    lastPano = null;
+    return;
+  }
+  if (panoId === lastPano) return;
   if (!panorama) {
     panorama = new google.maps.StreetViewPanorama(box,{
       addressControl:false, fullscreenControl:true, visible:true
     });
     panorama.addListener('status_changed', () => {
-      box.hidden = panorama.getStatus() !== google.maps.StreetViewStatus.OK;
+      const loaded = panorama.getStatus() === google.maps.StreetViewStatus.OK;
+      if (state.phase === 'hide') get('confirmStreet').disabled = !loaded;
+      if (!loaded) get('error').textContent = 'No se pudo abrir la vista de Google.';
     });
   }
   lastPano = panoId;
+  if (state.phase === 'hide') get('confirmStreet').disabled = true;
+  panorama.setPov(pov || {heading:0, pitch:0});
   panorama.setPano(panoId);
 }
 
 async function googleMap() {
   const conf = await api('config',{},'GET');
+  if (mode === 'classic' && !conf.streetView) {
+    get('streetMode').textContent = 'Street View está pendiente de configurar. Esta sala usa ubicaciones y pistas escritas.';
+    get('streetMode').hidden = false;
+  }
   if (!conf.mapsKey) return;
   await new Promise((resolve,reject) => {
     const script = document.createElement('script');
@@ -177,7 +198,8 @@ async function googleMap() {
 }
 
 function render(current) {
-  if (state && (state.round !== current.round || state.phase === 'hide' && current.phase === 'guess')) {
+  if (state && (state.round !== current.round || state.phase === 'hide' && current.phase !== 'hide')) {
+    preview = null;
     selection = null;
     get('lat').value = get('lon').value = '';
     marker?.setPosition(null);
@@ -191,13 +213,23 @@ function render(current) {
   get('invite').value = location.href;
   get('start').hidden = phase !== 'lobby' || player !== 0;
   get('start').disabled = count < 2;
-  get('hide').hidden = phase !== 'hide' || player !== hider;
+  const chooseStreet = phase === 'hide' && player === hider && state.streetView;
+  get('hide').hidden = phase !== 'hide' || player !== hider || state.streetView;
+  get('previewStreet').hidden = !chooseStreet;
+  get('previewStreet').disabled = !map;
+  get('confirmStreet').hidden = !chooseStreet;
+  get('confirmStreet').disabled = !preview || !map || !panorama ||
+    panorama.getStatus() !== google.maps.StreetViewStatus.OK;
   if (updatePlaces && state.places.length) {
     get('place').replaceChildren(...state.places.map((name,index) => new Option(name,index)));
   }
-  get('play').hidden = !['guess','wait','end'].includes(phase);
+  get('play').hidden = !chooseStreet && !['guess','end'].includes(phase) &&
+    !(phase === 'wait' && player !== hider);
+  get('guess').hidden = chooseStreet;
   get('guess').disabled = phase !== 'guess';
-  get('clue').textContent = state.clue || '';
+  get('clue').textContent = chooseStreet
+    ? 'Marca un punto en el mapa y ábrelo en Street View. Explora las calles y confirma la vista en la que quieres esconderte.'
+    : state.pano ? 'Explora esta ubicación y marca tu respuesta en el mapa.' : state.clue || '';
   get('attempts').textContent = state.attempts.map((pick,i) => 'Intento ' + (i+1) + ' · ' + pick.km + ' km').join('   |   ');
   get('status').textContent = {
     lobby:count+' de 8 jugadores · Se necesitan al menos dos para empezar.',
@@ -217,7 +249,7 @@ function render(current) {
   }
   answer?.setPosition(target ? {lat:target.lat,lng:target.lon} : null);
   get('next').hidden = !(phase==='end' && state.canContinue && player===0);
-  streetView(state.pano);
+  streetView(chooseStreet ? preview?.pano : state.pano, state.pov);
   paint();
 }
 
@@ -229,14 +261,30 @@ get('join').onsubmit = event => {
 get('start').onclick = () => act('start');
 get('hide').onsubmit = event => { event.preventDefault(); act('hide',{place:Number(get('place').value)}); };
 get('next').onclick = () => act('next');
-get('guess').onclick = () => {
+function mapSelection() {
   const lat = get('lat'), lon = get('lon');
   if (!lat.value || !lon.value || !lat.reportValidity() || !lon.reportValidity()) {
-    get('error').textContent = 'Elige una ubicación válida.';
-    return;
+    get('error').textContent = 'Marca una ubicación válida en el mapa.';
+    return null;
   }
-  choose(Number(lat.value),Number(lon.value));
-  act('guess',selection);
+  return {lat:Number(lat.value), lon:Number(lon.value)};
+}
+
+get('guess').onclick = () => {
+  const selected = mapSelection();
+  if (selected) {
+    choose(selected.lat,selected.lon);
+    act('guess',selection);
+  }
+};
+get('previewStreet').onclick = () => {
+  const selected = mapSelection();
+  if (selected) act('preview',selected);
+};
+get('confirmStreet').onclick = () => {
+  if (!panorama || panorama.getStatus() !== google.maps.StreetViewStatus.OK) return;
+  const {heading,pitch} = panorama.getPov();
+  act('hide',{pano:panorama.getPano(),heading:(heading+360)%360,pitch});
 };
 get('copy').onclick = async () => {
   get('invite').select();
@@ -249,7 +297,12 @@ fetch('geo-assets/world.json').then(response => response.json()).then(data => {
   drawWorld();
   paint();
 }).catch(() => { get('error').textContent = 'No se pudo cargar el mapa local.'; });
-googleMap().catch(() => {});
+googleMap().catch(() => {
+  if (mode === 'classic') {
+    get('streetMode').textContent = 'No se pudo cargar Google Maps en este navegador.';
+    get('streetMode').hidden = false;
+  }
+});
 refresh();
 if (!solo) setInterval(() => {
   if (!document.hidden) refresh();
