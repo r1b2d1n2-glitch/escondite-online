@@ -4,21 +4,29 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Escondite Online</title>
+  <link rel="stylesheet" href="geo-assets/geo.css">
   <style>
-    body { margin: 0; background: #eef7ff; color: #172e40; font: 16px system-ui, sans-serif; }
-    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; background: #fff; padding: .8rem 1.25rem; }
-    h1 { margin: 0; font-size: 1.2rem; }
-    a { color: #075e8b; }
-    iframe { display: block; width: 100%; height: calc(100dvh - 4.5rem); min-height: 480px; border: 0; }
+    main { padding-top: clamp(2rem, 8vh, 5rem); }
+    nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .75rem; margin-block: 1.75rem; }
+    nav a { display: block; min-height: 100%; padding: 1rem; border: 1px solid #d5e5f1; border-radius: 12px; background: white; text-decoration: none; }
+    nav a:hover, nav a:focus-visible { border-color: #08759f; }
+    nav strong { display: block; }
+    nav span { color: #172e40; }
   </style>
 </head>
 <body>
-  <header>
-    <h1>Escondite Online</h1>
-    <a href="https://7140f592adf1ee.app.lhr.life/web/es.html">Abrir el juego en pantalla completa</a>
-  </header>
+  <header><a href="./">Escondite <strong>Online</strong></a></header>
   <main>
-    <iframe src="https://7140f592adf1ee.app.lhr.life/web/es.html" title="Jugar a Escondite Online" allow="clipboard-write; fullscreen"></iframe>
+    <h1>Escondite Online</h1>
+    <p>Elige un modo y juega gratis, sin cuenta.</p>
+    <nav aria-label="Modos de juego">
+      <a href="jugar.html?modo=classic"><strong>Partida privada</strong><span>Crea una sala o entra con un código.</span></a>
+      <a href="jugar.html?modo=classic&amp;publica=1"><strong>Clásico público</strong><span>Esconde y encuentra lugares por turnos.</span></a>
+      <a href="jugar.html?modo=race&amp;publica=1"><strong>Carrera de pistas</strong><span>Todos buscan el mismo lugar.</span></a>
+      <a href="jugar.html?modo=daily"><strong>Reto diario</strong><span>Una ubicación nueva cada día.</span></a>
+      <a href="jugar.html?modo=streak"><strong>Racha geográfica</strong><span>Encadena aciertos antes de que se agote el tiempo.</span></a>
+    </nav>
+    <p><a href="https://7140f592adf1ee.app.lhr.life/web/es.html">Abrir la portada original</a></p>
   </main>
 </body>
 </html>
