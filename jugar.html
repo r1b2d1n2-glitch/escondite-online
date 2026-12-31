@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta name="game-api" content="https://7140f592adf1ee.app.lhr.life">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jugar · Escondite Online</title>
+<link rel="stylesheet" href="geo-assets/geo.css">
+<script defer src="geo-assets/geo.js"></script>
+</head>
+<body>
+<header><a href="./">Escondite <strong>Online</strong></a></header>
+<main>
+<h1 id="title">Escondite Online</h1>
+<p id="intro"></p>
+<section id="lobby">
+  <button id="create">Crear sala</button>
+  <form id="join">
+    <label for="code">Código de sala</label>
+    <input id="code" maxlength="10" required autocomplete="off">
+    <button>Unirse</button>
+  </form>
+</section>
+<section id="game" hidden>
+  <div id="inviteArea">
+    <label for="invite">Enlace de invitación</label>
+    <div class="row"><input id="invite" readonly><button id="copy">Copiar</button></div>
+  </div>
+  <p id="status" role="status"></p>
+  <button id="start" hidden>Empezar partida</button>
+  <form id="hide" hidden>
+    <label for="place">Elige tu escondite</label>
+    <div class="row"><select id="place"></select><button>Esconderme</button></div>
+  </form>
+  <div id="play" hidden>
+    <div id="panorama" hidden></div>
+    <p id="clue"></p>
+    <div id="googleMap" hidden></div>
+    <canvas id="world" width="1000" height="500" aria-label="Mapa del mundo"></canvas>
+    <div class="row">
+      <label>Latitud<input id="lat" type="number" step="any" min="-90" max="90"></label>
+      <label>Longitud<input id="lon" type="number" step="any" min="-180" max="180"></label>
+      <button id="guess">Confirmar ubicación</button>
+    </div>
+    <p id="attempts"></p>
+    <small id="attribution"><a href="https://www.naturalearthdata.com/">Datos del mapa · Natural Earth</a></small>
+  </div>
+  <p id="result"></p>
+  <a id="location" target="_blank" rel="noopener" hidden>Ver lugar en Google Maps</a>
+  <button id="next" hidden>Siguiente ronda</button>
+  <p id="scores"></p>
+</section>
+<p id="error" role="alert"></p>
+</main>
+</body>
+</html>
